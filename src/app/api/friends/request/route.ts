@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth/session";
-import { recordActivity } from "@/lib/activity";
 
 export async function POST(req: NextRequest) {
   try {
@@ -46,67 +45,47 @@ export async function POST(req: NextRequest) {
       if (existing.status === "ACCEPTED") {
         return NextResponse.json({ error: "You are already friends with this user" }, { status: 409 });
       }
-      if (existing.status === "PENDING") {
-        if (existing.requesterId === currentUser.id) {
-          return NextResponse.json({ error: "Friend request already sent and pending" }, { status: 409 });
-        } else {
-          // If the other user already sent a pending request, auto-accept it!
-          await db.friendship.update({
-            where: { id: existing.id },
-            data: { status: "ACCEPTED" },
-          });
-
-          await recordActivity(currentUser.id, "FRIEND_REQUEST_ACCEPTED", "FRIENDSHIP", existing.id, {
-            toUserName: recipient.name,
-          });
-
-          return NextResponse.json({
-            message: `You and ${recipient.name} are now connected as friends!`,
-            status: "ACCEPTED",
-          });
-        }
-      }
       if (existing.status === "BLOCKED") {
-        return NextResponse.json({ error: "Unable to send friend request" }, { status: 403 });
+        return NextResponse.json({ error: "Unable to connect with this user" }, { status: 403 });
       }
 
-      // If rejected earlier, reset to PENDING
+      // Connect immediately (Instant Add)
       const updated = await db.friendship.update({
         where: { id: existing.id },
         data: {
           requesterId: currentUser.id,
           recipientId: recipient.id,
-          status: "PENDING",
+          status: "ACCEPTED",
         },
       });
 
-      await recordActivity(currentUser.id, "FRIEND_REQUEST_SENT", "FRIENDSHIP", updated.id, {
-        toUserName: recipient.name,
-      });
-
       return NextResponse.json({
-        message: `Friend request sent to ${recipient.name}`,
+        message: `You and ${recipient.name} are now connected as friends!`,
         friendshipId: updated.id,
+        status: "ACCEPTED",
+        recipient: {
+          id: recipient.id,
+          name: recipient.name,
+          username: recipient.username,
+          image: recipient.image,
+        },
       });
     }
 
-    // Create new pending friendship
+    // Connect immediately without pending state (Instant Add)
     const friendship = await db.friendship.create({
       data: {
         requesterId: currentUser.id,
         recipientId: recipient.id,
-        status: "PENDING",
+        status: "ACCEPTED",
       },
-    });
-
-    await recordActivity(currentUser.id, "FRIEND_REQUEST_SENT", "FRIENDSHIP", friendship.id, {
-      toUserName: recipient.name,
     });
 
     return NextResponse.json(
       {
-        message: `Friend request sent to ${recipient.name}`,
+        message: `You and ${recipient.name} are now connected as friends!`,
         friendshipId: friendship.id,
+        status: "ACCEPTED",
         recipient: {
           id: recipient.id,
           name: recipient.name,

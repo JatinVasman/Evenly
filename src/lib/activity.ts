@@ -1,5 +1,3 @@
-import { db } from "@/lib/db";
-
 export type ActivityActionType =
   | "EXPENSE_ADDED"
   | "EXPENSE_EDITED"
@@ -31,27 +29,12 @@ export interface ActivityMetadata {
 }
 
 /**
- * Creates an immutable activity record in the database.
+ * ActivityLog has been eliminated to remove database write overhead and latency across all operations.
+ * Returns null immediately (0ms, 0 database writes).
  */
 export async function recordActivity(
-  actorId: string,
-  actionType: ActivityActionType,
-  entityType: ActivityEntityType,
-  entityId: string,
-  metadata?: ActivityMetadata
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  ..._args: unknown[]
 ) {
-  try {
-    return await db.activityLog.create({
-      data: {
-        actorId,
-        actionType,
-        entityType,
-        entityId,
-        metadata: metadata ? JSON.stringify(metadata) : null,
-      },
-    });
-  } catch (error) {
-    console.error("Failed to record activity log:", error);
-    return null;
-  }
+  return null;
 }

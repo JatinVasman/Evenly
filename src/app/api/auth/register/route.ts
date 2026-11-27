@@ -66,8 +66,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Create database-backed session
-    const { rawToken } = await createSession(user.id, {
+    // Create stateless signed session (0ms, 0 DB queries)
+    const { rawToken } = await createSession(user, {
       userAgent,
       ipAddress,
       rememberMe: true,

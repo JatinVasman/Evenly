@@ -8,10 +8,10 @@ import { FriendCard } from "@/components/friends/FriendCard";
 import { AddFriendModal } from "@/components/friends/AddFriendModal";
 import { InviteFriendModal } from "@/components/friends/InviteFriendModal";
 import { SettleUpModal, SettleUpParticipant } from "@/components/settlement/SettleUpModal";
-import { UserPlus, Share2, Search, Check, X, Loader2, Users } from "lucide-react";
+import { UserPlus, Share2, Search, Loader2, Users } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { User } from "@/types";
-import { useSWRQuery, invalidateCache } from "@/lib/useSWRQuery";
+import { useSWRQuery } from "@/lib/useSWRQuery";
 
 interface FriendItem {
   friendshipId: string;
@@ -53,7 +53,6 @@ export default function FriendsListPage() {
     isLoading,
     isRevalidating,
     refresh: loadFriends,
-    mutate,
   } = useSWRQuery<FriendsApiResponse>(
     "/api/friends",
     async () => {
@@ -65,91 +64,12 @@ export default function FriendsListPage() {
   );
 
   const friends = data?.friends || [];
-  const pendingIncoming = data?.pendingIncoming || [];
-  const pendingOutgoing = data?.pendingOutgoing || [];
-
-  const [actionInProgressId, setActionInProgressId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       router.replace("/login");
     }
   }, [authLoading, isAuthenticated, router]);
-
-  const handleAcceptRequest = async (friendshipId: string) => {
-    setActionInProgressId(friendshipId);
-    // Optimistic UI update
-    const target = pendingIncoming.find((p) => p.friendshipId === friendshipId);
-    if (target) {
-      mutate((prev) => ({
-        friends: [...(prev?.friends || []), target],
-        pendingIncoming: (prev?.pendingIncoming || []).filter((p) => p.friendshipId !== friendshipId),
-        pendingOutgoing: prev?.pendingOutgoing || [],
-      }), false);
-    }
-    try {
-      await fetch("/api/friends/accept", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ friendshipId }),
-      });
-      invalidateCache("/api/friends");
-      invalidateCache("/api/dashboard");
-    } catch (err) {
-      console.error("Failed to accept friend request:", err);
-      await loadFriends();
-    } finally {
-      setActionInProgressId(null);
-    }
-  };
-
-  const handleRejectRequest = async (friendshipId: string) => {
-    setActionInProgressId(friendshipId);
-    // Optimistic UI update
-    mutate((prev) => ({
-      friends: prev?.friends || [],
-      pendingIncoming: (prev?.pendingIncoming || []).filter((p) => p.friendshipId !== friendshipId),
-      pendingOutgoing: prev?.pendingOutgoing || [],
-    }), false);
-    try {
-      await fetch("/api/friends/reject", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ friendshipId }),
-      });
-      invalidateCache("/api/friends");
-      invalidateCache("/api/dashboard");
-    } catch (err) {
-      console.error("Failed to reject friend request:", err);
-      await loadFriends();
-    } finally {
-      setActionInProgressId(null);
-    }
-  };
-
-  const handleCancelRequest = async (friendshipId: string) => {
-    setActionInProgressId(friendshipId);
-    // Optimistic UI update
-    mutate((prev) => ({
-      friends: prev?.friends || [],
-      pendingIncoming: prev?.pendingIncoming || [],
-      pendingOutgoing: (prev?.pendingOutgoing || []).filter((p) => p.friendshipId !== friendshipId),
-    }), false);
-    try {
-      await fetch("/api/friends/cancel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ friendshipId }),
-      });
-      invalidateCache("/api/friends");
-      invalidateCache("/api/dashboard");
-    } catch (err) {
-      console.error("Failed to cancel friend request:", err);
-      await loadFriends();
-    } finally {
-      setActionInProgressId(null);
-    }
-  };
 
   // Filter friends
   const filteredFriends = friends.filter((f) => {
@@ -238,96 +158,6 @@ export default function FriendsListPage() {
             </button>
           ))}
         </div>
-
-        {/* Pending Incoming Requests Section */}
-        {pendingIncoming.length > 0 && (
-          <div className="space-y-2 bg-amber-50/60 dark:bg-amber-950/30 p-3.5 rounded-2xl border border-amber-200/70 dark:border-amber-800/50">
-            <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wide block">
-              Pending Friend Requests ({pendingIncoming.length})
-            </span>
-            <div className="space-y-2">
-              {pendingIncoming.map((req) => (
-                <div
-                  key={req.friendshipId}
-                  className="flex items-center justify-between p-2.5 bg-white dark:bg-[#141B18] rounded-xl border border-amber-200 dark:border-amber-900/60 shadow-xs"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-full overflow-hidden border border-slate-200 dark:border-[#22302A] shrink-0 bg-slate-200 dark:bg-slate-700">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={
-                          req.user.image ||
-                          `https://avatar.vercel.sh/${req.user.username}.svg`
-                        }
-                        alt={req.user.name}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                        {req.user.name}
-                      </p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                        @{req.user.username}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      onClick={() => handleAcceptRequest(req.friendshipId)}
-                      disabled={actionInProgressId === req.friendshipId}
-                      className="w-8 h-8 rounded-lg bg-[#065F46] text-white flex items-center justify-center hover:bg-[#047857] transition disabled:opacity-50"
-                      aria-label="Accept request"
-                    >
-                      {actionInProgressId === req.friendshipId ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Check className="w-4 h-4 stroke-[2.5]" />
-                      )}
-                    </button>
-                    <button
-                      onClick={() => handleRejectRequest(req.friendshipId)}
-                      disabled={actionInProgressId === req.friendshipId}
-                      className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition disabled:opacity-50"
-                      aria-label="Reject request"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Pending Outgoing Requests Section */}
-        {pendingOutgoing.length > 0 && (
-          <div className="space-y-1.5 bg-slate-50 dark:bg-[#141B18] p-3 rounded-2xl border border-slate-200/70 dark:border-[#22302A]">
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide block">
-              Outgoing Requests ({pendingOutgoing.length})
-            </span>
-            <div className="space-y-1.5">
-              {pendingOutgoing.map((req) => (
-                <div
-                  key={req.friendshipId}
-                  className="flex items-center justify-between p-2 bg-white dark:bg-[#1A2420] rounded-xl border border-slate-200 dark:border-[#22302A] text-xs"
-                >
-                  <span className="text-slate-700 dark:text-slate-300 font-medium truncate">
-                    {req.user.name} (@{req.user.username})
-                  </span>
-                  <button
-                    onClick={() => handleCancelRequest(req.friendshipId)}
-                    disabled={actionInProgressId === req.friendshipId}
-                    className="text-[11px] font-semibold text-red-600 hover:text-red-700 px-2 py-0.5 rounded hover:bg-red-50 transition"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Friends List */}
         {isLoading ? (

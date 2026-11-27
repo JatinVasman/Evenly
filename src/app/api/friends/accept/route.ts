@@ -17,8 +17,16 @@ export async function POST(req: NextRequest) {
 
     const friendship = await db.friendship.findFirst({
       where: body.friendshipId
-        ? { id: body.friendshipId, recipientId: currentUser.id }
-        : { requesterId: body.requesterId, recipientId: currentUser.id },
+        ? {
+            id: body.friendshipId,
+            OR: [{ recipientId: currentUser.id }, { requesterId: currentUser.id }],
+          }
+        : {
+            OR: [
+              { requesterId: body.requesterId, recipientId: currentUser.id },
+              { requesterId: currentUser.id, recipientId: body.requesterId },
+            ],
+          },
       include: {
         requester: {
           select: { id: true, name: true, username: true, image: true },

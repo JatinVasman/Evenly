@@ -59,8 +59,8 @@ export async function POST(req: NextRequest) {
     // Password verified: reset rate limit attempts
     resetRateLimit(rateLimitKey);
 
-    // Create database session
-    const { rawToken } = await createSession(user.id, {
+    // Create stateless signed session (0ms, 0 DB queries)
+    const { rawToken } = await createSession(user, {
       userAgent,
       ipAddress,
       rememberMe: Boolean(rememberMe),

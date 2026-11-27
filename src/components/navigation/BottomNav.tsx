@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Users, FolderKanban, Clock, Plus } from "lucide-react";
+import { Home, Users, FolderKanban, User as UserIcon, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function BottomNav() {
@@ -29,13 +29,12 @@ export function BottomNav() {
     { label: "Home", href: "/", icon: Home },
     { label: "Friends", href: "/friends", icon: Users },
     { label: "Groups", href: "/groups", icon: FolderKanban },
-    { label: "Activity", href: "/activity", icon: Clock },
+    { label: "Profile", href: "/profile", icon: UserIcon },
   ];
 
-  // Hide floating Add Expense on profile and activity screens per request
+  // Hide floating Add Expense on profile and expenses screens
   const hideFloatingAdd =
     pathname.startsWith("/profile") ||
-    pathname.startsWith("/activity") ||
     pathname.startsWith("/expenses");
 
   return (

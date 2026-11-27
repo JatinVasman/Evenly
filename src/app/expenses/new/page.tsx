@@ -67,7 +67,6 @@ function NewExpenseForm() {
   // Form State
   const [title, setTitle] = useState("");
   const [amountStr, setAmountStr] = useState("");
-  const [description, setDescription] = useState("");
   const [expenseDate, setExpenseDate] = useState(
     new Date().toISOString().split("T")[0]
   );
@@ -295,7 +294,6 @@ function NewExpenseForm() {
           payerId: paidById,
           groupId: expenseTargetType === "group" ? selectedGroupId : undefined,
           splitType,
-          notes: description.trim() || undefined,
           splits: finalSplits,
         }),
       });
@@ -381,33 +379,16 @@ function NewExpenseForm() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 tracking-wide uppercase block">
-                Date
-              </label>
-              <div className="relative">
-                <input
-                  type="date"
-                  value={expenseDate}
-                  onChange={(e) => setExpenseDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#065F46]"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 tracking-wide uppercase block">
-                Optional Notes
-              </label>
-              <input
-                type="text"
-                placeholder=""
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#065F46]"
-              />
-            </div>
+          <div className="space-y-1 pt-1">
+            <label className="text-xs font-semibold text-slate-700 tracking-wide uppercase block">
+              Date
+            </label>
+            <input
+              type="date"
+              value={expenseDate}
+              onChange={(e) => setExpenseDate(e.target.value)}
+              className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#065F46]"
+            />
           </div>
         </div>
 
