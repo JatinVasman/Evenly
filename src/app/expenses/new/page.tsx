@@ -104,6 +104,17 @@ function NewExpenseForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Prefetch potential redirect destinations to ensure instantaneous post-submit transitions
+  useEffect(() => {
+    router.prefetch("/");
+    if (selectedGroupId) {
+      router.prefetch(`/groups/${selectedGroupId}`);
+    }
+    if (selectedFriendId) {
+      router.prefetch(`/friends/${selectedFriendId}`);
+    }
+  }, [router, selectedGroupId, selectedFriendId]);
+
   // Fetch groups and friends on mount
   useEffect(() => {
     async function loadInitialData() {

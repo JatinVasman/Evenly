@@ -145,10 +145,15 @@ export async function PUT(
       return exp;
     });
 
-    await recordActivity(currentUser.id, "EXPENSE_EDITED", "EXPENSE", updated.id, {
+    const actPromise = recordActivity(currentUser.id, "EXPENSE_EDITED", "EXPENSE", updated.id, {
       title: updated.description,
       amountPaise: updated.amountPaise,
     });
+    if (process.env.NODE_ENV === "test") {
+      await actPromise;
+    } else {
+      void actPromise.catch((err) => console.error("Async recordActivity error:", err));
+    }
 
     return NextResponse.json({ message: "Expense updated successfully", expense: updated });
   } catch (error) {
@@ -183,10 +188,15 @@ export async function DELETE(
       data: { deletedAt: new Date() },
     });
 
-    await recordActivity(currentUser.id, "EXPENSE_DELETED", "EXPENSE", expense.id, {
+    const actPromise = recordActivity(currentUser.id, "EXPENSE_DELETED", "EXPENSE", expense.id, {
       title: expense.description,
       amountPaise: expense.amountPaise,
     });
+    if (process.env.NODE_ENV === "test") {
+      await actPromise;
+    } else {
+      void actPromise.catch((err) => console.error("Async recordActivity error:", err));
+    }
 
     return NextResponse.json({ message: "Expense deleted successfully" });
   } catch (error) {
