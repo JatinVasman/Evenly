@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Users, FolderKanban, User as UserIcon, Plus } from "lucide-react";
+import { Home, Users, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function BottomNav() {
@@ -25,70 +25,77 @@ export function BottomNav() {
     return null;
   }
 
-  const navItems = [
-    { label: "Home", href: "/", icon: Home },
-    { label: "Friends", href: "/friends", icon: Users },
-    { label: "Groups", href: "/groups", icon: FolderKanban },
-    { label: "Profile", href: "/profile", icon: UserIcon },
-  ];
-
-  // Hide floating Add Expense on profile and expenses screens
-  const hideFloatingAdd =
-    pathname.startsWith("/profile") ||
-    pathname.startsWith("/expenses");
+  const isHomeActive = pathname === "/";
+  const isGroupsActive = pathname.startsWith("/groups") || pathname.startsWith("/friends");
 
   return (
     <div className="relative shrink-0 w-full z-30">
-      {/* Floating Add Expense Action Button - anchored directly above bottom nav inside mobile frame */}
-      {!hideFloatingAdd && (
-        <div className="absolute -top-16 right-4 z-40">
+      {/* Persistent Bottom Navigation Bar pinned cleanly to bottom */}
+      <nav className="w-full bg-white/95 dark:bg-[#141B18]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-[#22302A] px-4 pt-1.5 pb-safe flex items-center justify-between shadow-lg select-none min-h-[58px]">
+        {/* Slot 1: Home */}
+        <Link
+          href="/"
+          prefetch={true}
+          className={cn(
+            "flex-1 flex flex-col items-center justify-center py-1 rounded-xl transition select-none active:scale-95 min-h-[44px]",
+            isHomeActive
+              ? "text-[#065F46] dark:text-emerald-400 font-semibold"
+              : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+          )}
+        >
+          <div
+            className={cn(
+              "p-1 rounded-full transition-colors",
+              isHomeActive ? "bg-emerald-50 dark:bg-emerald-950/60 text-[#065F46] dark:text-emerald-400" : ""
+            )}
+          >
+            <Home className={cn("w-5 h-5", isHomeActive ? "stroke-[2.4]" : "stroke-[1.8]")} />
+          </div>
+          <span className="text-[11px] font-medium tracking-tight mt-0.5">
+            Home
+          </span>
+        </Link>
+
+        {/* Slot 2: Add Expense (+) Integrated Directly In Navbar */}
+        <div className="flex-1 flex items-center justify-center">
           <Link
             href="/expenses/new"
-            className="flex items-center gap-2 px-4 py-3 bg-[#065F46] hover:bg-[#047857] active:bg-[#064E3B] text-white rounded-full shadow-lg shadow-emerald-950/25 font-semibold text-sm transition-transform active:scale-95 border border-emerald-500/30"
+            prefetch={true}
+            className="flex flex-col items-center justify-center -mt-5 transition-transform active:scale-95 group"
             aria-label="Add new expense"
           >
-            <Plus className="w-5 h-5 stroke-[2.5]" />
-            <span>Add Expense</span>
+            <div className="w-12 h-12 rounded-full bg-[#065F46] hover:bg-[#047857] active:bg-[#064E3B] text-white flex items-center justify-center shadow-lg shadow-emerald-950/25 border-4 border-white dark:border-[#141B18] transition group-hover:scale-105">
+              <Plus className="w-6 h-6 stroke-[2.8]" />
+            </div>
+            <span className="text-[10px] font-semibold text-slate-700 dark:text-slate-300 tracking-tight mt-0.5">
+              Add
+            </span>
           </Link>
         </div>
-      )}
 
-      {/* Persistent Bottom Navigation Bar pinned cleanly to bottom */}
-      <nav className="w-full bg-white/95 dark:bg-[#141B18]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-[#22302A] px-2 pt-2 pb-safe flex items-center justify-around shadow-lg select-none">
-        {navItems.map((item) => {
-          const isActive =
-            item.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(item.href);
-
-          const Icon = item.icon;
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={true}
-              className={cn(
-                "flex-1 flex flex-col items-center justify-center py-1 px-1 rounded-xl transition select-none active:scale-95 min-h-[44px]",
-                isActive
-                  ? "text-[#065F46] dark:text-emerald-400 font-semibold"
-                  : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-              )}
-            >
-              <div
-                className={cn(
-                  "p-1 rounded-full transition-colors",
-                  isActive ? "bg-emerald-50 dark:bg-emerald-950/60 text-[#065F46] dark:text-emerald-400" : ""
-                )}
-              >
-                <Icon className={cn("w-5 h-5", isActive ? "stroke-[2.4]" : "stroke-[1.8]")} />
-              </div>
-              <span className="text-[11px] font-medium tracking-tight mt-0.5">
-                {item.label}
-              </span>
-            </Link>
-          );
-        })}
+        {/* Slot 3: Groups & Friends (Merged Tab) */}
+        <Link
+          href="/groups"
+          prefetch={true}
+          className={cn(
+            "flex-1 flex flex-col items-center justify-center py-1 rounded-xl transition select-none active:scale-95 min-h-[44px]",
+            isGroupsActive
+              ? "text-[#065F46] dark:text-emerald-400 font-semibold"
+              : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+          )}
+        >
+          <div
+            className={cn(
+              "p-1 rounded-full transition-colors",
+              isGroupsActive ? "bg-emerald-50 dark:bg-emerald-950/60 text-[#065F46] dark:text-emerald-400" : ""
+            )}
+          >
+            <Users className={cn("w-5 h-5", isGroupsActive ? "stroke-[2.4]" : "stroke-[1.8]")} />
+          </div>
+          <span className="text-[11px] font-medium tracking-tight mt-0.5">
+            Groups
+          </span>
+        </Link>
       </nav>
     </div>
   );
